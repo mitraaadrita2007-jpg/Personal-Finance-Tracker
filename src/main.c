@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <string.h>
 
 struct Transaction {
     char type[10];
@@ -11,11 +12,10 @@ int main() {
     int choice;
     struct Transaction transactions[100];
     int transactionCount = 0;
-    char incomeSource[50];
-    float incomeAmount;
-    char expenseDescription[50];
-    char expenseCategory[30];
-    float expenseAmount;
+    float monthlyBudget = 0;
+    float totalExpenses = 0;
+    char searchTerm[50];
+    int found = 0;
 
     printf("=================================\n");
     printf("   PERSONAL FINANCE TRACKER\n");
@@ -73,7 +73,7 @@ int main() {
                 scanf("%f", &transactions[transactionCount].amount);
 
                 snprintf(transactions[transactionCount].type, 10, "Expense");
-
+                totalExpenses += transactions[transactionCount].amount;
                 transactionCount++;
 
                 printf("\nExpense Added Successfully!\n");
@@ -83,21 +83,83 @@ int main() {
                 }
 
                 break;
-            case 3:
-                printf("View Transactions selected.\n");
-                break;
+           case 3:
+    if (transactionCount == 0) {
+        printf("\nNo transactions found!\n");
+    } else {
+        printf("\n========== TRANSACTION HISTORY ==========\n");
+
+        for (int i = 0; i < transactionCount; i++) {
+            printf("\nTransaction %d\n", i + 1);
+            printf("Type: %s\n", transactions[i].type);
+            printf("Description: %s\n", transactions[i].description);
+            printf("Category: %s\n", transactions[i].category);
+            printf("Amount: Rs. %.2f\n", transactions[i].amount);
+        }
+    }
+    break;
 
             case 4:
-                printf("Set Monthly Budget selected.\n");
-                break;
+                 printf("\nEnter your monthly budget: Rs. ");
+                 scanf("%f", &monthlyBudget);
+
+                 if (monthlyBudget > 0) {
+                     printf("\nMonthly budget set successfully!\n");
+                     printf("Your budget: Rs. %.2f\n", monthlyBudget);
+                 } else {
+                     printf("\nInvalid budget! Please enter a positive amount.\n");
+                     monthlyBudget = 0;
+                 }
+
+                  break;
 
             case 5:
-                printf("Financial Summary selected.\n");
+                printf("\n========== FINANCIAL SUMMARY ==========\n");
+
+                 printf("Monthly Budget: Rs. %.2f\n", monthlyBudget);
+                 printf("Total Expenses: Rs. %.2f\n", totalExpenses);
+
+                if (monthlyBudget > 0) {
+                printf("Remaining Budget: Rs. %.2f\n",
+                       monthlyBudget - totalExpenses);
+
+                if (totalExpenses > monthlyBudget) {
+                     printf("\nWARNING! You have exceeded your budget!\n");
+                } else {
+                     printf("\nYou are within your budget!\n");
+                }
+                } else {
+                      printf("\nPlease set your monthly budget first!\n");
+                }
+
                 break;
 
             case 6:
-                printf("Search Transactions selected.\n");
-                break;
+    printf("\nEnter description or category to search: ");
+    scanf(" %49[^\n]", searchTerm);
+
+    found = 0;
+
+    for (int i = 0; i < transactionCount; i++) {
+
+        if (strstr(transactions[i].description, searchTerm) != NULL ||
+            strstr(transactions[i].category, searchTerm) != NULL) {
+
+            printf("\nTransaction %d\n", i + 1);
+            printf("Type: %s\n", transactions[i].type);
+            printf("Description: %s\n", transactions[i].description);
+            printf("Category: %s\n", transactions[i].category);
+            printf("Amount: Rs. %.2f\n", transactions[i].amount);
+
+            found = 1;
+        }
+    }
+
+    if (found == 0) {
+        printf("\nNo matching transactions found!\n");
+    }
+
+    break;
 
             case 7:
                 printf("Thank you for using Finance Tracker!\n");
