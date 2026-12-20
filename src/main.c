@@ -1,10 +1,21 @@
 #include <stdio.h>
 
-int main() {
+struct Transaction {
+    char type[10];
+    char description[50];
+    char category[30];
+    float amount;
+};
 
+int main() {
     int choice;
+    struct Transaction transactions[100];
+    int transactionCount = 0;
     char incomeSource[50];
     float incomeAmount;
+    char expenseDescription[50];
+    char expenseCategory[30];
+    float expenseAmount;
 
     printf("=================================\n");
     printf("   PERSONAL FINANCE TRACKER\n");
@@ -27,21 +38,51 @@ int main() {
         switch (choice) {
 
             case 1:
-                printf("\nEnter income source: ");
-                scanf(" %49[^\n]", incomeSource);
+                if (transactionCount < 100) {
 
-                printf("Enter income amount: ");
-                scanf("%f", &incomeAmount);
+                 printf("\nEnter income source: ");
+                 scanf(" %49[^\n]", transactions[transactionCount].description);
 
-                printf("\nIncome Added Successfully!\n");
-                printf("Source: %s\n", incomeSource);
-                printf("Amount: Rs. %.2f\n", incomeAmount);
+                 printf("Enter income category: ");
+                 scanf(" %29[^\n]", transactions[transactionCount].category);
+
+                 printf("Enter income amount: ");
+                 scanf("%f", &transactions[transactionCount].amount);
+
+                 snprintf(transactions[transactionCount].type, 10, "Income");
+
+                 transactionCount++;
+
+                 printf("\nIncome Added Successfully!\n");
+
+                } else {
+                   printf("Transaction limit reached!\n");
+               }
+
                 break;
-
             case 2:
-                printf("Add Expense selected.\n");
-                break;
+               if (transactionCount < 100) {
 
+                printf("\nEnter expense description: ");
+                scanf(" %49[^\n]", transactions[transactionCount].description);
+
+                printf("Enter expense category: ");
+                scanf(" %29[^\n]", transactions[transactionCount].category);
+
+                printf("Enter expense amount: ");
+                scanf("%f", &transactions[transactionCount].amount);
+
+                snprintf(transactions[transactionCount].type, 10, "Expense");
+
+                transactionCount++;
+
+                printf("\nExpense Added Successfully!\n");
+
+                } else {
+                   printf("Transaction limit reached!\n");
+                }
+
+                break;
             case 3:
                 printf("View Transactions selected.\n");
                 break;
