@@ -7,15 +7,95 @@ struct Transaction {
     char category[30];
     float amount;
 };
+void saveTransactions(struct Transaction transactions[], int count) {
+
+    FILE *file = fopen("data/transactions.txt", "w");
+
+    if (file == NULL) {
+        printf("\nError saving transactions!\n");
+        return;
+    }
+
+    for (int i = 0; i < count; i++) {
+
+        fprintf(file, "%s|%s|%s|%.2f\n",
+                transactions[i].type,
+                transactions[i].description,
+                transactions[i].category,
+                transactions[i].amount);
+    }
+
+    fclose(file);
+}
+int loadTransactions(struct Transaction transactions[]) {
+
+    FILE *file = fopen("data/transactions.txt", "r");
+
+    if (file == NULL) {
+        return 0;
+    }
+
+    int count = 0;
+
+    while (count < 100 &&
+           fscanf(file, " %9[^|]|%49[^|]|%29[^|]|%f",
+                  transactions[count].type,
+                  transactions[count].description,
+                  transactions[count].category,
+                  &transactions[count].amount) == 4) {
+
+        count++;
+    }
+
+    fclose(file);
+
+    return count;
+}
+void saveBudget(float monthlyBudget) {
+    FILE *file = fopen("data/budget.txt", "w");
+
+    if (file == NULL) {
+        printf("\nError saving budget!\n");
+        return;
+    }
+
+    fprintf(file, "%.2f", monthlyBudget);
+
+    fclose(file);
+}
+float loadBudget(void) {
+    FILE *file = fopen("data/budget.txt", "r");
+
+    if (file == NULL) {
+        return 0;
+    }
+
+    float budget = 0;
+
+    if (fscanf(file, "%f", &budget) != 1) {
+        budget = 0;
+    }
+
+    fclose(file);
+
+    return budget;
+}
 
 int main() {
     int choice;
     struct Transaction transactions[100];
-    int transactionCount = 0;
-    float monthlyBudget = 0;
+    int transactionCount = loadTransactions(transactions);
+    float monthlyBudget = loadBudget();
     float totalExpenses = 0;
     char searchTerm[50];
     int found = 0;
+ for (int i = 0; i < transactionCount; i++) {
+
+     if (strcmp(transactions[i].type, "Expense") == 0) {
+        totalExpenses += transactions[i].amount;
+    }
+  
+}
 
     printf("=================================\n");
     printf("   PERSONAL FINANCE TRACKER\n");
@@ -51,9 +131,11 @@ int main() {
 
                  snprintf(transactions[transactionCount].type, 10, "Income");
 
-                 transactionCount++;
+                transactionCount++;
 
-                 printf("\nIncome Added Successfully!\n");
+                saveTransactions(transactions, transactionCount);
+
+                printf("\nIncome Added Successfully!\n");
 
                 } else {
                    printf("Transaction limit reached!\n");
@@ -75,7 +157,7 @@ int main() {
                 snprintf(transactions[transactionCount].type, 10, "Expense");
                 totalExpenses += transactions[transactionCount].amount;
                 transactionCount++;
-
+                saveTransactions(transactions, transactionCount);
                 printf("\nExpense Added Successfully!\n");
 
                 } else {
@@ -99,20 +181,21 @@ int main() {
     }
     break;
 
-            case 4:
-                 printf("\nEnter your monthly budget: Rs. ");
-                 scanf("%f", &monthlyBudget);
+           case 4:
+    printf("\nEnter your monthly budget: Rs. ");
+    scanf("%f", &monthlyBudget);
 
-                 if (monthlyBudget > 0) {
-                     printf("\nMonthly budget set successfully!\n");
-                     printf("Your budget: Rs. %.2f\n", monthlyBudget);
-                 } else {
-                     printf("\nInvalid budget! Please enter a positive amount.\n");
-                     monthlyBudget = 0;
-                 }
+    if (monthlyBudget > 0) {
+        saveBudget(monthlyBudget);
 
-                  break;
+        printf("\nMonthly budget set successfully!\n");
+        printf("Your budget: Rs. %.2f\n", monthlyBudget);
+    } else {
+        printf("\nInvalid budget! Please enter a positive amount.\n");
+        monthlyBudget = loadBudget();
+    }
 
+    break;
             case 5:
                 printf("\n========== FINANCIAL SUMMARY ==========\n");
 
@@ -135,10 +218,10 @@ int main() {
                 break;
 
             case 6:
-    printf("\nEnter description or category to search: ");
-    scanf(" %49[^\n]", searchTerm);
+              printf("\nEnter description or category to search: ");
+              scanf(" %49[^\n]", searchTerm);
 
-    found = 0;
+             found = 0;
 
     for (int i = 0; i < transactionCount; i++) {
 
