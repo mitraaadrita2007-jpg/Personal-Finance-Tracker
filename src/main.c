@@ -1,6 +1,6 @@
 #include <stdio.h>
 #include <string.h>
-
+#include <ctype.h>
 struct Transaction {
     char type[10];
     char description[50];
@@ -112,8 +112,15 @@ int main() {
         printf("6. Search Transactions\n");
         printf("7. Exit\n");
 
-        printf("\nEnter your choice: ");
-        scanf("%d", &choice);
+       printf("\nEnter your choice: ");
+
+      if (scanf("%d", &choice) != 1) {
+      printf("\nInvalid input! Please enter a number from 1 to 7.\n");
+
+      while (getchar() != '\n');
+
+      continue;
+   }
 
         switch (choice) {
 
@@ -121,15 +128,44 @@ int main() {
                 if (transactionCount < 100) {
 
                  printf("\nEnter income source: ");
-                 scanf(" %49[^\n]", transactions[transactionCount].description);
 
-                 printf("Enter income category: ");
-                 scanf(" %29[^\n]", transactions[transactionCount].category);
+getchar();
+
+fgets(transactions[transactionCount].description, 50, stdin);
+
+transactions[transactionCount].description[
+    strcspn(transactions[transactionCount].description, "\n")
+] = '\0';
+if (strlen(transactions[transactionCount].description) == 0) {
+    printf("\nIncome source cannot be empty!\n");
+    break;
+}
+ printf("Enter income category: ");
+
+fgets(transactions[transactionCount].category, 30, stdin);
+
+transactions[transactionCount].category[
+    strcspn(transactions[transactionCount].category, "\n")
+] = '\0';
+
+if (strlen(transactions[transactionCount].category) == 0) {
+    printf("\nIncome category cannot be empty!\n");
+    break;
+}
 
                  printf("Enter income amount: ");
-                 scanf("%f", &transactions[transactionCount].amount);
+                 if (scanf("%f", &transactions[transactionCount].amount) != 1) {
+                 printf("\nInvalid input! Please enter a numeric amount.\n");
+                 while (getchar() != '\n');
 
-                 snprintf(transactions[transactionCount].type, 10, "Income");
+                 break;
+                }
+
+                 if (transactions[transactionCount].amount <= 0) {
+                 printf("\nInvalid amount! Income must be greater than zero.\n");
+                 break;
+                }
+                snprintf(transactions[transactionCount].type, 10, "Income");
 
                 transactionCount++;
 
@@ -145,14 +181,46 @@ int main() {
             case 2:
                if (transactionCount < 100) {
 
-                printf("\nEnter expense description: ");
-                scanf(" %49[^\n]", transactions[transactionCount].description);
+               printf("\nEnter expense description: ");
 
-                printf("Enter expense category: ");
-                scanf(" %29[^\n]", transactions[transactionCount].category);
+getchar();
 
+fgets(transactions[transactionCount].description, 50, stdin);
+
+transactions[transactionCount].description[
+    strcspn(transactions[transactionCount].description, "\n")
+] = '\0';
+
+if (strlen(transactions[transactionCount].description) == 0) {
+    printf("\nExpense description cannot be empty!\n");
+    break;
+}
+
+            printf("Enter expense category: ");
+
+fgets(transactions[transactionCount].category, 30, stdin);
+
+transactions[transactionCount].category[
+    strcspn(transactions[transactionCount].category, "\n")
+] = '\0';
+
+if (strlen(transactions[transactionCount].category) == 0) {
+    printf("\nExpense category cannot be empty!\n");
+    break;
+}
                 printf("Enter expense amount: ");
-                scanf("%f", &transactions[transactionCount].amount);
+
+            if (scanf("%f", &transactions[transactionCount].amount) != 1) {
+             printf("\nInvalid input! Please enter a numeric amount.\n");
+
+             while (getchar() != '\n');
+
+             break;
+            }
+                if (transactions[transactionCount].amount <= 0) {
+                    printf("\nInvalid amount! Expense must be greater than zero.\n");
+                     break;
+                 }
 
                 snprintf(transactions[transactionCount].type, 10, "Expense");
                 totalExpenses += transactions[transactionCount].amount;
@@ -183,7 +251,15 @@ int main() {
 
            case 4:
     printf("\nEnter your monthly budget: Rs. ");
-    scanf("%f", &monthlyBudget);
+    if (scanf("%f", &monthlyBudget) != 1) {
+    printf("\nInvalid input! Please enter a numeric budget.\n");
+
+    while (getchar() != '\n');
+
+    monthlyBudget = loadBudget();
+
+    break;
+} 
 
     if (monthlyBudget > 0) {
         saveBudget(monthlyBudget);
