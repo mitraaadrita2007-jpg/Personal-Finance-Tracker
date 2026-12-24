@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Personal Finance Tracker</title>
+</head>
+
+<body>
+
+    <header>
+        <h1>Personal Finance Tracker</h1>
+        <p>Manage your money, track your future.</p>
+    </header>
+
+    <main>
+
+        <!-- Financial Summary -->
+        <section class="summary">
+
+            <div class="card">
+                <h3>Total Income</h3>
+                <p id="totalIncome">₹0.00</p>
+            </div>
+
+            <div class="card">
+                <h3>Total Expenses</h3>
+                <p id="totalExpenses">₹0.00</p>
+            </div>
+
+            <div class="card">
+                <h3>Remaining Balance</h3>
+                <p id="balance">₹0.00</p>
+            </div>
+
+        </section>
+
+        <!-- Add Transaction Form -->
+        <section class="form-section">
+
+            <h2>Add Transaction</h2>
+
+            <form id="transactionForm" method="POST" action="/add">
+
+                <select id="type" name="type" required>
+                    <option value="">Select Type</option>
+                    <option value="Income">Income</option>
+                    <option value="Expense">Expense</option>
+                </select>
+
+                <input
+                    type="text"
+                    id="description"
+                    name="description"
+                    placeholder="Description"
+                    required
+                >
+
+                <input
+                    type="text"
+                    id="category"
+                    name="category"
+                    placeholder="Category"
+                    required
+                >
+
+                <input
+                    type="number"
+                    id="amount"
+                    name="amount"
+                    placeholder="Amount"
+                    min="0.01"
+                    step="0.01"
+                    required
+                >
+
+                <button type="submit">Add Transaction</button>
+
+            </form>
+
+        </section>
+
+        <!-- Transaction History -->
+        <section class="transactions">
+
+            <h2>Transaction History</h2>
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Type</th>
+                        <th>Description</th>
+                        <th>Category</th>
+                        <th>Amount</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+
+                <tbody id="transactionList">
+                </tbody>
+
+            </table>
+
+        </section>
+
+    </main>
+
+</body>
+
+</html>

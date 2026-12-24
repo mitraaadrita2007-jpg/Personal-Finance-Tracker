@@ -1,7 +1,0 @@
-Income|bank|food|1000.00
-Expense|food|street|200.00
-Income|bank|monthly|5000.00
-Expense|food|street|300.00
-Income|job|manager|100000.00
-Expense|food|street|300.00
-Expense|travel|bus|30.00
