@@ -132,7 +132,8 @@ int main() {
         printf("5. View Financial Summary\n");
         printf("6. Search Transactions\n");
         printf("7. search Transactions Category-wise\n");
-        printf("8. Exit\n");
+        printf("8. Monthly Transaction Report\n");
+        printf("9. Exit\n");
 
        printf("\nEnter your choice: ");
 
@@ -393,6 +394,23 @@ if (strlen(transactions[transactionCount].category) == 0) {
     break;
 
             case 8:
+             printf("\n========== MONTHLY TRANSACTION REPORT ==========\n");
+             int month, year;
+             float totalIncome = 0;
+             float monthlyExpenses = 0;
+             printf("\nEnter month (1-12): ");
+             scanf("%d", &month);
+
+             printf("Enter year (YYYY): ");
+             scanf("%d", &year);
+             for (int i = 0; i < transactionCount; i++) {
+                   int day, transactionMonth, transactionYear;
+                   sscanf(transactions[i].date, "%2d-%2d-%4d", &day, &transactionMonth, &transactionYear);
+
+}
+             break;
+
+            case 9:
                 printf("Thank you for using Finance Tracker!\n");
                 break;
 
@@ -400,7 +418,7 @@ if (strlen(transactions[transactionCount].category) == 0) {
                 printf("Invalid choice! Please try again.\n");
         }
 
-    } while (choice != 8);
+    } while (choice != 9);
 
     return 0;
 }
