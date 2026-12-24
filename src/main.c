@@ -80,6 +80,13 @@ float loadBudget(void) {
 
     return budget;
 }
+void clearInputBuffer(void) {
+    int ch;
+
+    while ((ch = getchar()) != '\n' && ch != EOF) {
+        // Keep clearing characters until the line ends
+    }
+}
 
 int main() {
     int choice;
@@ -129,7 +136,7 @@ int main() {
 
                  printf("\nEnter income source: ");
 
-getchar();
+                clearInputBuffer();
 
 fgets(transactions[transactionCount].description, 50, stdin);
 
@@ -183,7 +190,7 @@ if (strlen(transactions[transactionCount].category) == 0) {
 
                printf("\nEnter expense description: ");
 
-getchar();
+clearInputBuffer();
 
 fgets(transactions[transactionCount].description, 50, stdin);
 
