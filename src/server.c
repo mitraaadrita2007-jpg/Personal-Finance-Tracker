@@ -36,7 +36,56 @@ int loadTransactions(struct Transaction transactions[]) {
 
     return count;
 }
+void calculateTotals(struct Transaction transactions[], int count,
+                     float *totalIncome, float *totalExpenses) {
 
+    *totalIncome = 0;
+    *totalExpenses = 0;
+
+    for (int i = 0; i < count; i++) {
+
+        if (strcmp(transactions[i].type, "Income") == 0) {
+            *totalIncome += transactions[i].amount;
+        }
+
+        else if (strcmp(transactions[i].type, "Expense") == 0) {
+            *totalExpenses += transactions[i].amount;
+        }
+    }
+}
+void escapeHTML(char *input, char *output, int size) {
+
+    int j = 0;
+
+    for (int i = 0; input[i] != '\0' && j < size - 7; i++) {
+
+        if (input[i] == '&') {
+            strcpy(output + j, "&amp;");
+            j += 5;
+        }
+        else if (input[i] == '<') {
+            strcpy(output + j, "&lt;");
+            j += 4;
+        }
+        else if (input[i] == '>') {
+            strcpy(output + j, "&gt;");
+            j += 4;
+        }
+        else if (input[i] == '"') {
+            strcpy(output + j, "&quot;");
+            j += 6;
+        }
+        else if (input[i] == '\'') {
+            strcpy(output + j, "&#39;");
+            j += 5;
+        }
+        else {
+            output[j++] = input[i];
+        }
+    }
+
+    output[j] = '\0';
+}
 void saveTransactions(struct Transaction transactions[], int count) {
 
     FILE *file = fopen("data/transactions.txt", "w");
@@ -57,7 +106,113 @@ void saveTransactions(struct Transaction transactions[], int count) {
 
     fclose(file);
 }
+void showDashboard(struct mg_connection *c) {
 
+    struct Transaction transactions[100];
+
+    int count = loadTransactions(transactions);
+
+    float totalIncome, totalExpenses;
+
+    calculateTotals(transactions, count,
+                    &totalIncome, &totalExpenses);
+
+    float balance = totalIncome - totalExpenses;
+
+    char page[30000];
+
+    snprintf(page, sizeof(page),
+
+        "<!DOCTYPE html>"
+        "<html>"
+        "<head>"
+        "<title>Personal Finance Tracker</title>"
+        "</head>"
+
+        "<body>"
+
+        "<h1>Personal Finance Tracker</h1>"
+
+        "<h2>Total Income: Rs. %.2f</h2>"
+        "<h2>Total Expenses: Rs. %.2f</h2>"
+        "<h2>Remaining Balance: Rs. %.2f</h2>"
+
+        "<h2>Add Transaction</h2>"
+
+        "<form method='POST' action='/add'>"
+
+        "<select name='type' required>"
+        "<option value='Income'>Income</option>"
+        "<option value='Expense'>Expense</option>"
+        "</select>"
+
+        "<input type='text' name='description' placeholder='Description' required>"
+
+        "<input type='text' name='category' placeholder='Category' required>"
+
+        "<input type='number' name='amount' placeholder='Amount' min='0.01' step='0.01' required>"
+
+        "<button type='submit'>Add Transaction</button>"
+
+        "</form>"
+
+        "<h2>Transaction History</h2>"
+
+        "<table border='1'>"
+
+        "<tr>"
+        "<th>Type</th>"
+        "<th>Description</th>"
+        "<th>Category</th>"
+        "<th>Amount</th>"
+        "<th>Date</th>"
+        "</tr>",
+
+        totalIncome, totalExpenses, balance
+    );
+
+        int used = strlen(page);
+
+    for (int i = 0; i < count; i++) {
+
+        char safeDescription[300];
+        char safeCategory[180];
+
+        escapeHTML(transactions[i].description,
+                   safeDescription, sizeof(safeDescription));
+
+        escapeHTML(transactions[i].category,
+                   safeCategory, sizeof(safeCategory));
+
+        int written = snprintf(page + used, sizeof(page) - used,
+
+            "<tr>"
+            "<td>%s</td>"
+            "<td>%s</td>"
+            "<td>%s</td>"
+            "<td>Rs. %.2f</td>"
+            "<td>%s</td>"
+            "</tr>",
+
+            transactions[i].type,
+            safeDescription,
+            safeCategory,
+            transactions[i].amount,
+            transactions[i].date
+        );
+
+        if (written < 0 || written >= (int)(sizeof(page) - used)) {
+            break;
+        }
+
+        used += written;
+    }
+
+    mg_http_reply(c, 200,
+                  "Content-Type: text/html\r\n",
+                  "%s</table></body></html>",
+                  page);
+    }
 void getCurrentDate(char date[]) {
 
     time_t now = time(NULL);
@@ -144,18 +299,25 @@ void eventHandler(struct mg_connection *c, int ev, void *ev_data) {
 
         saveTransactions(transactions, count);
 
-        mg_http_reply(c, 303,
-                      "Location: /index.html\r\n",
-                      "");
+      mg_http_reply(c, 303,
+              "Location: /\r\n",
+              "");  
 
         return;
     }
 
-    struct mg_http_serve_opts opts = {0};
+   if (mg_match(hm->uri, mg_str("/"), NULL) &&
+    mg_strcmp(hm->method, mg_str("GET")) == 0) {
 
-    opts.root_dir = "web";
+    showDashboard(c);
+    return;
+}
 
-    mg_http_serve_dir(c, hm, &opts);
+struct mg_http_serve_opts opts = {0};
+
+opts.root_dir = "web";
+
+mg_http_serve_dir(c, hm, &opts); 
 }
 
 int main(void) {
