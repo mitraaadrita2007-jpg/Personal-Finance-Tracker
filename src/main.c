@@ -399,16 +399,47 @@ if (strlen(transactions[transactionCount].category) == 0) {
              float totalIncome = 0;
              float monthlyExpenses = 0;
              printf("\nEnter month (1-12): ");
-             scanf("%d", &month);
 
-             printf("Enter year (YYYY): ");
-             scanf("%d", &year);
+if (scanf("%d", &month) != 1 || month < 1 || month > 12) {
+    printf("\nInvalid month! Please enter 1 to 12.\n");
+    clearInputBuffer();
+    break;
+}
+        printf("Enter year (YYYY): ");
+
+if (scanf("%d", &year) != 1 || year < 1) {
+    printf("\nInvalid year! Please enter a valid year.\n");
+    clearInputBuffer();
+    break;
+}
              for (int i = 0; i < transactionCount; i++) {
                    int day, transactionMonth, transactionYear;
-                   sscanf(transactions[i].date, "%2d-%2d-%4d", &day, &transactionMonth, &transactionYear);
+                  if (sscanf(transactions[i].date, "%2d-%2d-%4d",
+                            &day, &transactionMonth, &transactionYear) == 3 &&
+                            transactionMonth == month &&
+                            transactionYear == year) {
 
-}
-             break;
+    if (strcmp(transactions[i].type, "Income") == 0) {
+        totalIncome += transactions[i].amount;
+    }
+
+    else if (strcmp(transactions[i].type, "Expense") == 0) {
+        monthlyExpenses += transactions[i].amount;
+    }
+
+    }
+   }
+   printf("\n========== REPORT ==========\n");
+printf("Month: %d\n", month);
+printf("Year: %d\n", year);
+
+printf("Total Income: Rs. %.2f\n", totalIncome);
+printf("Total Expenses: Rs. %.2f\n", monthlyExpenses);
+
+printf("Remaining Amount: Rs. %.2f\n",
+       totalIncome - monthlyExpenses);
+             
+break;
 
             case 9:
                 printf("Thank you for using Finance Tracker!\n");
