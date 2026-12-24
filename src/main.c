@@ -1,11 +1,17 @@
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 #include <ctype.h>
 struct Transaction {
     char type[10];
     char description[50];
     char category[30];
+    char date[11];
     float amount;
+};
+struct CategoryTotal {
+    char category[50];
+    float total;
 };
 void saveTransactions(struct Transaction transactions[], int count) {
 
@@ -18,11 +24,12 @@ void saveTransactions(struct Transaction transactions[], int count) {
 
     for (int i = 0; i < count; i++) {
 
-        fprintf(file, "%s|%s|%s|%.2f\n",
-                transactions[i].type,
-                transactions[i].description,
-                transactions[i].category,
-                transactions[i].amount);
+        fprintf(file, "%s|%s|%s|%.2f|%s\n",
+        transactions[i].type,
+        transactions[i].description,
+        transactions[i].category,
+        transactions[i].amount,
+        transactions[i].date);
     }
 
     fclose(file);
@@ -38,13 +45,13 @@ int loadTransactions(struct Transaction transactions[]) {
     int count = 0;
 
     while (count < 100 &&
-           fscanf(file, " %9[^|]|%49[^|]|%29[^|]|%f",
-                  transactions[count].type,
-                  transactions[count].description,
-                  transactions[count].category,
-                  &transactions[count].amount) == 4) {
-
-        count++;
+          fscanf(file, " %9[^|]|%49[^|]|%29[^|]|%f|%10[^\n]\n",
+       transactions[count].type,
+       transactions[count].description,
+       transactions[count].category,
+       &transactions[count].amount,
+       transactions[count].date)==5){
+    count++;
     }
 
     fclose(file);
@@ -87,6 +94,13 @@ void clearInputBuffer(void) {
         // Keep clearing characters until the line ends
     }
 }
+void getCurrentDate(char date[]) {
+    time_t currentTime = time(NULL);
+
+    struct tm *localTime = localtime(&currentTime);
+
+    strftime(date, 11, "%d-%m-%Y", localTime);
+}
 
 int main() {
     int choice;
@@ -117,7 +131,8 @@ int main() {
         printf("4. Set Monthly Budget\n");
         printf("5. View Financial Summary\n");
         printf("6. Search Transactions\n");
-        printf("7. Exit\n");
+        printf("7. search Transactions Category-wise\n");
+        printf("8. Exit\n");
 
        printf("\nEnter your choice: ");
 
@@ -173,7 +188,7 @@ if (strlen(transactions[transactionCount].category) == 0) {
                  break;
                 }
                 snprintf(transactions[transactionCount].type, 10, "Income");
-
+                getCurrentDate(transactions[transactionCount].date);
                 transactionCount++;
 
                 saveTransactions(transactions, transactionCount);
@@ -230,6 +245,7 @@ if (strlen(transactions[transactionCount].category) == 0) {
                  }
 
                 snprintf(transactions[transactionCount].type, 10, "Expense");
+                getCurrentDate(transactions[transactionCount].date);
                 totalExpenses += transactions[transactionCount].amount;
                 transactionCount++;
                 saveTransactions(transactions, transactionCount);
@@ -252,6 +268,7 @@ if (strlen(transactions[transactionCount].category) == 0) {
             printf("Description: %s\n", transactions[i].description);
             printf("Category: %s\n", transactions[i].category);
             printf("Amount: Rs. %.2f\n", transactions[i].amount);
+            printf("Date: %s\n", transactions[i].date);
         }
     }
     break;
@@ -327,7 +344,55 @@ if (strlen(transactions[transactionCount].category) == 0) {
 
     break;
 
-            case 7:
+   case 7:
+    printf("\n========== CATEGORY-WISE EXPENSES ==========\n");
+
+    struct CategoryTotal categories[100];
+    int categoryCount = 0;
+
+    for (int i = 0; i < transactionCount; i++) {
+
+        if (strcmp(transactions[i].type, "Expense") == 0) {
+
+            int foundCategory = -1;
+
+            for (int j = 0; j < categoryCount; j++) {
+
+                if (strcmp(categories[j].category, transactions[i].category) == 0) {
+
+                    foundCategory = j;
+                    break;
+                }
+            }
+
+            if (foundCategory != -1) {
+                categories[foundCategory].total += transactions[i].amount;
+            }
+            else {
+
+    strcpy(categories[categoryCount].category,
+           transactions[i].category);
+
+    categories[categoryCount].total = transactions[i].amount;
+
+    categoryCount++;
+}
+        }
+    }
+    if (categoryCount == 0) {
+    printf("\nNo expenses found!\n");
+} else {
+
+    for (int i = 0; i < categoryCount; i++) {
+
+        printf("%s: Rs. %.2f\n",
+               categories[i].category,
+               categories[i].total);
+    }
+}
+    break;
+
+            case 8:
                 printf("Thank you for using Finance Tracker!\n");
                 break;
 
@@ -335,7 +400,7 @@ if (strlen(transactions[transactionCount].category) == 0) {
                 printf("Invalid choice! Please try again.\n");
         }
 
-    } while (choice != 7);
+    } while (choice != 8);
 
     return 0;
 }
