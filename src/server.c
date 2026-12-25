@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <ctype.h>
 #include "mongoose.h"
 
 struct Transaction {
@@ -106,6 +107,55 @@ void saveTransactions(struct Transaction transactions[], int count) {
 
     fclose(file);
 }
+int containsText(char *text, char *search) {
+
+    for (int i = 0; text[i] != '\0'; i++) {
+
+        int j = 0;
+
+        while (search[j] != '\0' &&
+               tolower(text[i + j]) == tolower(search[j])) {
+            j++;
+        }
+
+        if (search[j] == '\0') {
+            return 1;
+        }
+    }
+
+    return 0;
+}
+void saveBudget(float budget) {
+
+    FILE *file = fopen("data/budget.txt", "w");
+
+    if (file == NULL) {
+        printf("Error saving budget!\n");
+        return;
+    }
+
+    fprintf(file, "%.2f", budget);
+
+    fclose(file);
+}
+
+
+float loadBudget() {
+
+    FILE *file = fopen("data/budget.txt", "r");
+
+    if (file == NULL) {
+        return 0;
+    }
+
+    float budget = 0;
+
+    fscanf(file, "%f", &budget);
+
+    fclose(file);
+
+    return budget;
+}
 void showDashboard(struct mg_connection *c) {
 
     struct Transaction transactions[100];
@@ -118,7 +168,8 @@ void showDashboard(struct mg_connection *c) {
                     &totalIncome, &totalExpenses);
 
     float balance = totalIncome - totalExpenses;
-
+    float monthlyBudget = loadBudget();
+float budgetRemaining = monthlyBudget - totalExpenses;
     char page[30000];
 
     snprintf(page, sizeof(page),
@@ -136,6 +187,14 @@ void showDashboard(struct mg_connection *c) {
         "<h2>Total Income: Rs. %.2f</h2>"
         "<h2>Total Expenses: Rs. %.2f</h2>"
         "<h2>Remaining Balance: Rs. %.2f</h2>"
+        "<h2>Monthly Budget: Rs. %.2f</h2>"
+"<h2>Budget Remaining: Rs. %.2f</h2>"
+
+        "<h2>Monthly Budget</h2>"
+"<form method='POST' action='/budget'>"
+"<input type='number' name='budget' placeholder='Enter monthly budget' min='0.01' step='0.01' required>"
+"<button type='submit'>Set Budget</button>"
+"</form>"
 
         "<h2>Add Transaction</h2>"
 
@@ -156,7 +215,12 @@ void showDashboard(struct mg_connection *c) {
 
         "</form>"
 
-        "<h2>Transaction History</h2>"
+        "<h2>Search Transactions</h2>"
+"<form method='GET' action='/search'>"
+"<input type='text' name='q' placeholder='Search description or category' required>"
+"<button type='submit'>Search</button>"
+"</form>"
+"<h2>Transaction History</h2>"
 
         "<table border='1'>"
 
@@ -169,7 +233,8 @@ void showDashboard(struct mg_connection *c) {
         "<th>Action</th>"
         "</tr>",
 
-        totalIncome, totalExpenses, balance
+        totalIncome, totalExpenses, balance,
+                           monthlyBudget, budgetRemaining
     );
 
         int used = strlen(page);
@@ -355,7 +420,103 @@ void eventHandler(struct mg_connection *c, int ev, void *ev_data) {
         mg_http_reply(c, 303, "Location: /\r\n", "");
         return;
     }
+    
+    // SEARCH TRANSACTIONS
+if (mg_match(hm->uri, mg_str("/search"), NULL) &&
+    mg_strcmp(hm->method, mg_str("GET")) == 0) {
 
+    char searchTerm[50];
+
+    if (mg_http_get_var(&hm->query, "q",
+                        searchTerm, sizeof(searchTerm)) < 0) {
+
+        mg_http_reply(c, 400, "", "Invalid search");
+        return;
+    }
+
+    struct Transaction transactions[100];
+
+    int count = loadTransactions(transactions);
+
+    char page[30000];
+
+    snprintf(page, sizeof(page),
+        "<html><body>"
+        "<h1>Search Results</h1>"
+        "<form method='GET' action='/search'>"
+        "<input type='text' name='q' placeholder='Search again' required>"
+        "<button type='submit'>Search</button>"
+        "</form>"
+        "<table border='1'>"
+        "<tr><th>Type</th><th>Description</th>"
+        "<th>Category</th><th>Amount</th><th>Date</th></tr>");
+
+    int used = strlen(page);
+
+    for (int i = 0; i < count; i++) {
+
+        if (containsText(transactions[i].description, searchTerm) ||
+            containsText(transactions[i].category, searchTerm)) {
+
+            char safeDescription[300];
+            char safeCategory[180];
+
+            escapeHTML(transactions[i].description,
+                       safeDescription, sizeof(safeDescription));
+
+            escapeHTML(transactions[i].category,
+                       safeCategory, sizeof(safeCategory));
+
+            int written = snprintf(page + used, sizeof(page) - used,
+                "<tr><td>%s</td><td>%s</td>"
+                "<td>%s</td><td>Rs. %.2f</td><td>%s</td></tr>",
+                transactions[i].type,
+                safeDescription,
+                safeCategory,
+                transactions[i].amount,
+                transactions[i].date);
+
+            if (written < 0 || written >= (int)(sizeof(page) - used))
+                break;
+
+            used += written;
+        }
+    }
+
+    mg_http_reply(c, 200, "Content-Type: text/html\r\n",
+                  "%s</table><br><a href='/'>Back to Dashboard</a>"
+                  "</body></html>", page);
+
+    return;
+}
+// SET MONTHLY BUDGET
+if (mg_match(hm->uri, mg_str("/budget"), NULL) &&
+    mg_strcmp(hm->method, mg_str("POST")) == 0) {
+
+    char budgetText[30];
+
+    if (mg_http_get_var(&hm->body, "budget",
+                        budgetText, sizeof(budgetText)) < 0) {
+
+        mg_http_reply(c, 400, "", "Invalid budget");
+        return;
+    }
+
+    char *end;
+    float budget = strtof(budgetText, &end);
+
+    if (end == budgetText || *end != '\0' ||
+        budget <= 0 || budget > 1000000000.0f) {
+
+        mg_http_reply(c, 400, "", "Invalid budget amount");
+        return;
+    }
+
+    saveBudget(budget);
+
+    mg_http_reply(c, 303, "Location: /\r\n", "");
+    return;
+}
     // DISPLAY DASHBOARD
     if (mg_match(hm->uri, mg_str("/"), NULL) &&
         mg_strcmp(hm->method, mg_str("GET")) == 0) {
