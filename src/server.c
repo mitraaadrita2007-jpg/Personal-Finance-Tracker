@@ -166,6 +166,7 @@ void showDashboard(struct mg_connection *c) {
         "<th>Category</th>"
         "<th>Amount</th>"
         "<th>Date</th>"
+        "<th>Action</th>"
         "</tr>",
 
         totalIncome, totalExpenses, balance
@@ -191,14 +192,21 @@ void showDashboard(struct mg_connection *c) {
             "<td>%s</td>"
             "<td>%s</td>"
             "<td>Rs. %.2f</td>"
-            "<td>%s</td>"
-            "</tr>",
+"<td>%s</td>"
+"<td>"
+"<form method='POST' action='/delete'>"
+"<input type='hidden' name='index' value='%d'>"
+"<button type='submit'>Delete</button>"
+"</form>"
+"</td>"
+"</tr>",
 
             transactions[i].type,
             safeDescription,
             safeCategory,
             transactions[i].amount,
-            transactions[i].date
+            transactions[i].date,
+            i
         );
 
         if (written < 0 || written >= (int)(sizeof(page) - used)) {
@@ -229,6 +237,7 @@ void eventHandler(struct mg_connection *c, int ev, void *ev_data) {
 
     struct mg_http_message *hm = ev_data;
 
+    // ADD TRANSACTION
     if (mg_match(hm->uri, mg_str("/add"), NULL) &&
         mg_strcmp(hm->method, mg_str("POST")) == 0) {
 
@@ -299,25 +308,68 @@ void eventHandler(struct mg_connection *c, int ev, void *ev_data) {
 
         saveTransactions(transactions, count);
 
-      mg_http_reply(c, 303,
-              "Location: /\r\n",
-              "");  
-
+        mg_http_reply(c, 303, "Location: /\r\n", "");
         return;
     }
 
-   if (mg_match(hm->uri, mg_str("/"), NULL) &&
-    mg_strcmp(hm->method, mg_str("GET")) == 0) {
+    // DELETE TRANSACTION
+    if (mg_match(hm->uri, mg_str("/delete"), NULL) &&
+        mg_strcmp(hm->method, mg_str("POST")) == 0) {
 
-    showDashboard(c);
-    return;
-}
+        char indexText[20];
 
-struct mg_http_serve_opts opts = {0};
+        if (mg_http_get_var(&hm->body, "index",
+                            indexText, sizeof(indexText)) < 0) {
 
-opts.root_dir = "web";
+            mg_http_reply(c, 400, "", "Invalid transaction index");
+            return;
+        }
 
-mg_http_serve_dir(c, hm, &opts); 
+        char *end;
+        long index = strtol(indexText, &end, 10);
+
+        if (end == indexText || *end != '\0' ||
+            index < 0 || index >= 100) {
+
+            mg_http_reply(c, 400, "", "Invalid transaction index");
+            return;
+        }
+
+        struct Transaction transactions[100];
+
+        int count = loadTransactions(transactions);
+
+        if (index >= count) {
+            mg_http_reply(c, 400, "", "Transaction not found");
+            return;
+        }
+
+        for (int i = (int)index; i < count - 1; i++) {
+            transactions[i] = transactions[i + 1];
+        }
+
+        count--;
+
+        saveTransactions(transactions, count);
+
+        mg_http_reply(c, 303, "Location: /\r\n", "");
+        return;
+    }
+
+    // DISPLAY DASHBOARD
+    if (mg_match(hm->uri, mg_str("/"), NULL) &&
+        mg_strcmp(hm->method, mg_str("GET")) == 0) {
+
+        showDashboard(c);
+        return;
+    }
+
+    // SERVE OTHER WEB FILES
+    struct mg_http_serve_opts opts = {0};
+
+    opts.root_dir = "web";
+
+    mg_http_serve_dir(c, hm, &opts);
 }
 
 int main(void) {
