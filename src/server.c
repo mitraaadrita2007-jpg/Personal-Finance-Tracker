@@ -170,6 +170,28 @@ void showDashboard(struct mg_connection *c) {
     float balance = totalIncome - totalExpenses;
     float monthlyBudget = loadBudget();
 float budgetRemaining = monthlyBudget - totalExpenses;
+float budgetPercentage = 0;
+
+if (monthlyBudget > 0) {
+    budgetPercentage = (totalExpenses / monthlyBudget) * 100;
+}
+char budgetAlert[100];
+
+if (monthlyBudget <= 0) {
+    strcpy(budgetAlert, "Set a budget to see alerts.");
+}
+else if (budgetPercentage < 50) {
+    strcpy(budgetAlert, "SAFE: Your spending is under control!");
+}
+else if (budgetPercentage <= 80) {
+    strcpy(budgetAlert, "WARNING: You have used a significant part of your budget.");
+}
+else if (budgetPercentage <= 100) {
+    strcpy(budgetAlert, "DANGER: You are close to your budget limit!");
+}
+else {
+    strcpy(budgetAlert, "BUDGET EXCEEDED! You have spent more than your budget.");
+}
     char page[30000];
 
     snprintf(page, sizeof(page),
@@ -189,6 +211,8 @@ float budgetRemaining = monthlyBudget - totalExpenses;
         "<h2>Remaining Balance: Rs. %.2f</h2>"
         "<h2>Monthly Budget: Rs. %.2f</h2>"
 "<h2>Budget Remaining: Rs. %.2f</h2>"
+"<h2>Budget Alert: %s</h2>"
+"<h2>Budget Used: %.2f%%</h2>"
 
         "<h2>Monthly Budget</h2>"
 "<form method='POST' action='/budget'>"
@@ -234,7 +258,9 @@ float budgetRemaining = monthlyBudget - totalExpenses;
         "</tr>",
 
         totalIncome, totalExpenses, balance,
-                           monthlyBudget, budgetRemaining
+monthlyBudget, budgetRemaining,
+budgetAlert, budgetPercentage
+                          
     );
 
         int used = strlen(page);
