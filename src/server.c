@@ -12,6 +12,10 @@ struct Transaction {
     char date[11];
     float amount;
 };
+struct CategoryTotal {
+    char category[50];
+    float total;
+};
 
 int loadTransactions(struct Transaction transactions[]) {
 
@@ -156,12 +160,53 @@ float loadBudget() {
 
     return budget;
 }
+int calculateCategoryTotals(
+    struct Transaction transactions[],
+    int count,
+    struct CategoryTotal categories[]) {
+
+    int categoryCount = 0;
+
+    for (int i = 0; i < count; i++) {
+
+        if (strcmp(transactions[i].type, "Expense") == 0) {
+
+            int found = 0;
+
+            for (int j = 0; j < categoryCount; j++) {
+
+                if (strcmp(categories[j].category,
+                           transactions[i].category) == 0) {
+
+                    categories[j].total += transactions[i].amount;
+                    found = 1;
+                    break;
+                }
+            }
+
+            if (found == 0) {
+
+                strcpy(categories[categoryCount].category,
+                       transactions[i].category);
+
+                categories[categoryCount].total =
+                    transactions[i].amount;
+
+                categoryCount++;
+            }
+        }
+    }
+
+    return categoryCount;
+}
 void showDashboard(struct mg_connection *c) {
 
     struct Transaction transactions[100];
+     int count = loadTransactions(transactions);
+struct CategoryTotal categories[100];
 
-    int count = loadTransactions(transactions);
-
+int categoryCount = calculateCategoryTotals(
+    transactions, count, categories);
     float totalIncome, totalExpenses;
 
     calculateTotals(transactions, count,
@@ -258,8 +303,8 @@ else {
         "</tr>",
 
         totalIncome, totalExpenses, balance,
-monthlyBudget, budgetRemaining,
-budgetAlert, budgetPercentage
+                        monthlyBudget, budgetRemaining,
+                              budgetAlert, budgetPercentage
                           
     );
 
@@ -307,10 +352,33 @@ budgetAlert, budgetPercentage
         used += written;
     }
 
-    mg_http_reply(c, 200,
-                  "Content-Type: text/html\r\n",
-                  "%s</table></body></html>",
-                  page);
+    used += snprintf(page + used, sizeof(page) - used,
+    "</table>"
+    "<h2>Monthly Expense Analytics</h2>"
+    "<table border='1'>"
+    "<tr><th>Category</th><th>Total Expenses</th></tr>");
+
+for (int i = 0; i < categoryCount; i++) {
+
+    char safeCategory[180];
+
+    escapeHTML(categories[i].category,
+               safeCategory, sizeof(safeCategory));
+
+    int written = snprintf(page + used, sizeof(page) - used,
+        "<tr><td>%s</td><td>Rs. %.2f</td></tr>",
+        safeCategory,
+        categories[i].total);
+
+    if (written < 0 || written >= (int)(sizeof(page) - used)) {
+        break;
+    }
+
+    used += written;
+}
+
+mg_http_reply(c, 200, "Content-Type: text/html\r\n",
+              "%s</body></html>", page);
     }
 void getCurrentDate(char date[]) {
 
@@ -463,6 +531,7 @@ if (mg_match(hm->uri, mg_str("/search"), NULL) &&
     struct Transaction transactions[100];
 
     int count = loadTransactions(transactions);
+   
 
     char page[30000];
 
@@ -509,9 +578,9 @@ if (mg_match(hm->uri, mg_str("/search"), NULL) &&
         }
     }
 
-    mg_http_reply(c, 200, "Content-Type: text/html\r\n",
-                  "%s</table><br><a href='/'>Back to Dashboard</a>"
-                  "</body></html>", page);
+   mg_http_reply(c, 200,
+              "Content-Type: text/html\r\n",
+              "%s</table></body></html>", page);
 
     return;
 }
