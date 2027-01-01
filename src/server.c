@@ -240,12 +240,71 @@ else {
     char page[30000];
 
     snprintf(page, sizeof(page),
-
-        "<!DOCTYPE html>"
-        "<html>"
         "<head>"
-        "<title>Personal Finance Tracker</title>"
-        "</head>"
+"<title>Personal Finance Tracker</title>"
+"<style>"
+
+"body {"
+"background-color: #0f172a;"
+"color: #e2e8f0;"
+"font-family: Arial, sans-serif;"
+"margin: 0;"
+"padding: 30px;"
+"}"
+
+"h1 {"
+"color: #38bdf8;"
+"text-align: center;"
+"margin-bottom: 30px;"
+"}"
+
+"h2 {"
+"color: #94a3b8;"
+"margin-top: 25px;"
+"}"
+"table {"
+"width: 100%;"
+"border-collapse: collapse;"
+"background-color: #1e293b;"
+"border-radius: 10px;"
+"overflow: hidden;"
+"}"
+
+"th {"
+"background-color: #334155;"
+"color: #38bdf8;"
+"padding: 14px;"
+"text-align: left;"
+"}"
+
+"td {"
+"padding: 12px;"
+"border-bottom: 1px solid #334155;"
+"}"
+
+"tr:hover {"
+"background-color: #293548;"
+"}"
+
+"input, select {"
+"background-color: #1e293b;"
+"color: #f8fafc;"
+"border: 1px solid #475569;"
+"padding: 11px;"
+"border-radius: 6px;"
+"margin: 6px;"
+"outline: none;"
+"}"
+
+"input:focus, select:focus {"
+"border-color: #38bdf8;"
+"}"
+
+"input::placeholder {"
+"color: #94a3b8;"
+"}"
+"</style>"
+"</head>"
 
         "<body>"
 
